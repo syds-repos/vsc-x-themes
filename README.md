@@ -40,6 +40,7 @@ When the background is on, changing either setting updates it automatically.
 
 - Use a picture close to your screen size, for example 1920×1200.
 - Dark, low-detail pictures keep your code easiest to read.
+- After changing something in **settings** make sure to wait till the **Save All and Close VS Code** button pops up.
 
 ## Important
 
