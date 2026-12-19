@@ -1,70 +1,81 @@
-// // The module 'vscode' contains the VS Code extensibility API
-// // Import the module and reference it with the alias vscode in your code below
-// import * as vscode from 'vscode';
-
-// // This method is called when your extension is activated
-// // Your extension is activated the very first time the command is executed
-// export function activate(context: vscode.ExtensionContext) {
-
-// 	// Use the console to output diagnostic information (console.log) and errors (console.error)
-// 	// This line of code will only be executed once when your extension is activated
-// 	console.log('Congratulations, your extension "x-themes" is now active!');
-
-// 	// The command has been defined in the package.json file
-// 	// Now provide the implementation of the command with registerCommand
-// 	// The commandId parameter must match the command field in package.json
-// 	const disposable = vscode.commands.registerCommand('x-themes.helloWorld', () => {
-// 		// The code you place here will be executed every time your command is executed
-// 		// Display a message box to the user
-// 		vscode.window.showInformationMessage('Hello World from x-themes!');
-// 	});
-
-// 	context.subscriptions.push(disposable);
-// }
-
-// // This method is called when your extension is deactivated
-// export function deactivate() {}
-
-
 import * as vscode from 'vscode';
-
 import * as path from 'path';
 import * as fs from 'fs';
 
 const START = '/* X-THEMES-START */';
 const END = '/* X-THEMES-END */';
+const ENABLED_KEY = 'xthemes.enabled';
 
 function getCssPath(): string {
-  return path.join(
-    vscode.env.appRoot,
-    'out', 'vs', 'workbench', 'workbench.desktop.main.css'
-  );
+  return path.join(vscode.env.appRoot, 'out', 'vs', 'workbench', 'workbench.desktop.main.css');
 }
 
 // Remove our block from the CSS text, if it is there
 function stripPatch(css: string): string {
   const s = css.indexOf(START);
   const e = css.indexOf(END);
-
   if (s === -1 || e === -1) { return css; }
   return css.slice(0, s) + css.slice(e + END.length);
 }
 
-async function promptRestart(message: string) {
-  const closeLabel = 'Save All and Close VS Code';
-  const choice = await vscode.window.showInformationMessage(
-    message,
-    {
-      modal: true,
-      detail: 'VS Code will close all its windows now. Plz open it again to see the change.',
-    },
-    closeLabel
-  );
+function isPatched(): boolean {
+  try {
+    return fs.readFileSync(getCssPath(), 'utf-8').includes(START);
+  } catch {
+    return false;
+  }
+}
 
-  if(choice !== closeLabel) { return; }
+function readSettings() {
+  const config = vscode.workspace.getConfiguration('xthemes');
+  return {
+    imagePath: config.get<string>('imagePath', ''),
+    opacity: config.get<number>('opacity', 0.15)
+  };
+}
 
-  await vscode.workspace.saveAll(false);
-  await vscode.commands.executeCommand('workbench.action.quit');
+// Turns a file-system error into a message the user can act on
+function explainError(err: unknown, action: string): string {
+  const code = (err as NodeJS.ErrnoException)?.code;
+  if (code === 'EPERM' || code === 'EACCES') {
+    return `Could not ${action}: no permission to edit VS Code's files. ` +
+      'Close VS Code, start it once as administrator, and try again.';
+  }
+  return `Could not ${action}: ${err}`;
+}
+
+// Writes our CSS block into VS Code's stylesheet (throws on failure)
+function applyPatch(imagePath: string, opacity: number): void {
+  const ext = path.extname(imagePath).slice(1).toLowerCase();
+  const mime = ext === 'jpg' ? 'jpeg' : ext;
+  const data = fs.readFileSync(imagePath).toString('base64');
+  const safeOpacity = Math.min(1, Math.max(0, opacity));
+
+  const cssPath = getCssPath();
+  const backup = cssPath + '.xthemes.bak';
+  if (!fs.existsSync(backup)) { fs.copyFileSync(cssPath, backup); }
+
+  const clean = stripPatch(fs.readFileSync(cssPath, 'utf-8'));
+  const patch = [
+    '',
+    START,
+    'body::before {',
+    "  content: '';",
+    '  position: fixed;',
+    '  inset: 0;',
+    '  z-index: 99999;',
+    '  pointer-events: none;',
+    `  background-image: url("data:image/${mime};base64,${data}");`,
+    '  background-size: cover;',
+    '  background-position: center;',
+    '  background-repeat: no-repeat;',
+    `  opacity: ${safeOpacity};`,
+    '}',
+    END,
+    ''
+  ].join('\n');
+
+  fs.writeFileSync(cssPath, clean + patch);
 }
 
 async function pickImage(): Promise<string | undefined> {
@@ -73,19 +84,38 @@ async function pickImage(): Promise<string | undefined> {
     filters: { Images: ['png', 'jpg', 'jpeg', 'webp', 'gif'] },
     openLabel: 'Use as background'
   });
-
   if (!picked) { return undefined; }
 
   const fsPath = picked[0].fsPath;
   await vscode.workspace
     .getConfiguration('xthemes')
     .update('imagePath', fsPath, vscode.ConfigurationTarget.Global);
-
   return fsPath;
 }
 
-// Main Function
+// modal = big centered popup; otherwise a small corner notification
+async function promptRestart(message: string, modal = true) {
+  const closeLabel = 'Save All and Close VS Code';
+  const choice = modal
+    ? await vscode.window.showInformationMessage(
+        message,
+        { modal: true, detail: 'VS Code will close all its windows now. Please open it again to see the change.' },
+        closeLabel
+      )
+    : await vscode.window.showInformationMessage(message, closeLabel);
+
+  if (choice !== closeLabel) { return; }
+  await vscode.workspace.saveAll(false);
+  await vscode.commands.executeCommand('workbench.action.quit');
+}
+
 export function activate(context: vscode.ExtensionContext) {
+  // "Does the user want the background on?" survives restarts and updates
+  const setEnabled = (v: boolean) => context.globalState.update(ENABLED_KEY, v);
+  const isEnabled = () => context.globalState.get<boolean>(ENABLED_KEY, false);
+
+  // --- Commands ---------------------------------------------------------
+
   const setBg = vscode.commands.registerCommand('xthemes.setBackground', async () => {
     const chosen = await pickImage();
     if (chosen) {
@@ -93,97 +123,87 @@ export function activate(context: vscode.ExtensionContext) {
     }
   });
 
-  context.subscriptions.push(setBg);
-
-  const findCss = vscode.commands.registerCommand('xthemes.findCss', async () => {
-    const cssPath = path.join(
-      vscode.env.appRoot,
-      'out', 'vs', 'workbench', 'workbench.desktop.main.css'
-    );
-
+  const findCss = vscode.commands.registerCommand('xthemes.findCss', () => {
+    const cssPath = getCssPath();
     if (fs.existsSync(cssPath)) {
-      const size = fs.statSync(cssPath).size;
-      vscode.window.showInformationMessage(`Found CSS (${size} bytes) at : ${cssPath}`);
+      vscode.window.showInformationMessage(`Found CSS (${fs.statSync(cssPath).size} bytes) at : ${cssPath}`);
     } else {
       vscode.window.showErrorMessage(`CSS file not found at : ${cssPath}`);
     }
   });
 
-  context.subscriptions.push(findCss);
-
   const apply = vscode.commands.registerCommand('xthemes.applyBackground', async () => {
     try {
-      const config = vscode.workspace.getConfiguration('xthemes');
-      const imagePath = config.get<string>('imagePath', '');
-      const opacity = config.get<number>('opacity', 0.15);
+      const { imagePath, opacity } = readSettings();
 
       if (!imagePath || !fs.existsSync(imagePath)) {
-        const choice = await vscode.window.showWarningMessage(
-          'Set an Image First', 'Set Background Image'
-        );
-        if (choice) {
-          vscode.commands.executeCommand('xthemes.setBackground');
-        }
-
+        const choice = await vscode.window.showWarningMessage('Set an image first.', 'Set Background Image');
+        if (choice) { vscode.commands.executeCommand('xthemes.setBackground'); }
         return;
       }
 
-      // Turn the image into a Data URI so on file access is needed at runtime
-      const ext = path.extname(imagePath).slice(1).toLowerCase();
-      const mime = ext === 'jpg' ? 'jpeg' : ext;
-      const data = fs.readFileSync(imagePath).toString('base64');
-
-
-      const cssPath = getCssPath();
-      const backup = cssPath + '.xthemes.bak';
-
-      if (!fs.existsSync(backup)) { fs.copyFileSync(cssPath, backup); }
-
-      const clean = stripPatch(fs.readFileSync(cssPath, 'utf-8'));
-
-      const patch = [
-        '',
-        START,
-        'body::before {',
-        "  content: '';",
-        '  position: fixed;',
-        '  inset: 0;',
-        '  z-index: 99999;',
-        '  pointer-events: none;',
-        `  background-image: url("data:image/${mime};base64,${data}");`,
-        '  background-size: cover;',
-        '  background-position: center;',
-        '  background-repeat: no-repeat;',
-        `  opacity: ${opacity};`,
-        '}',
-        END,
-        ''
-      ].join('\n');
-
-      fs.writeFileSync(cssPath, clean + patch);
-
+      applyPatch(imagePath, opacity);
+      await setEnabled(true);
       await promptRestart('Background applied.');
     } catch (err) {
-      vscode.window.showErrorMessage(`Could not apply Background: ${err}`);
+      vscode.window.showErrorMessage(explainError(err, 'apply the background'));
     }
   });
 
   const remove = vscode.commands.registerCommand('xthemes.removeBackground', async () => {
     try {
       const cssPath = getCssPath();
-      const clean = stripPatch(fs.readFileSync(cssPath, 'utf-8'));
-      fs.writeFileSync(cssPath, clean);
+      fs.writeFileSync(cssPath, stripPatch(fs.readFileSync(cssPath, 'utf-8')));
+
+      // Order matters: switch "enabled" off BEFORE clearing the path,
+      // so the settings listener below does not try to re-apply.
+      await setEnabled(false);
       await vscode.workspace
         .getConfiguration('xthemes')
         .update('imagePath', '', vscode.ConfigurationTarget.Global);
-      
-      await promptRestart('Background Removed.');
+
+      await promptRestart('Background removed.');
     } catch (err) {
-      vscode.window.showErrorMessage(`Could not remove background: ${err}`);
+      vscode.window.showErrorMessage(explainError(err, 'remove the background'));
     }
   });
 
-  context.subscriptions.push(apply, remove);
+  // --- Re-apply when settings change ---------------------------------------
+
+  let timer: NodeJS.Timeout | undefined;
+  const onConfig = vscode.workspace.onDidChangeConfiguration(e => {
+    if (!isEnabled()) { return; }
+    if (!e.affectsConfiguration('xthemes.imagePath') && !e.affectsConfiguration('xthemes.opacity')) { return; }
+
+    // Wait a second so typing "0.35" does not patch the file three times
+    if (timer) { clearTimeout(timer); }
+    timer = setTimeout(async () => {
+      const { imagePath, opacity } = readSettings();
+      if (!imagePath || !fs.existsSync(imagePath)) { return; }
+      try {
+        applyPatch(imagePath, opacity);
+        await promptRestart('Background updated. Restart VS Code to see it.', false);
+      } catch (err) {
+        vscode.window.showErrorMessage(explainError(err, 'update the background'));
+      }
+    }, 1000);
+  });
+
+  // --- On startup: re-apply after a VS Code update ---------------------------
+
+  if (isEnabled() && !isPatched()) {
+    const { imagePath, opacity } = readSettings();
+    if (imagePath && fs.existsSync(imagePath)) {
+      try {
+        applyPatch(imagePath, opacity);
+        void promptRestart('VS Code was updated, so X Themes applied your background again. Restart to see it.', false);
+      } catch (err) {
+        vscode.window.showErrorMessage(explainError(err, 'apply the background again'));
+      }
+    }
+  }
+
+  context.subscriptions.push(setBg, findCss, apply, remove, onConfig);
 }
 
 export function deactivate() { }

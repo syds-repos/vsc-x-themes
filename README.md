@@ -17,3 +17,6 @@ VS Code's own CSS file (`workbench.desktop.main.css`). Because of that:
 
 ## Install
 Download the `.vsix` from Releases, then run **Extensions: Install from VSIX...**.
+
+## Uninstall
+- Before uninstalling the extension, run **X Themes: Remove Background**. Uninstalling alone leaves the patch in VS Code.

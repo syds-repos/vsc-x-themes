@@ -3,7 +3,7 @@
   "publisher": "local",
   "displayName": "x-themes",
   "description": "",
-  "version": "0.0.1",
+  "version": "0.0.3",
   "repository": {
     "type": "git",
     "url": "https://github.com/syds-repos/vsc-x-themes.git"
@@ -14,7 +14,7 @@
   "categories": [
     "Other"
   ],
-  "activationEvents": [],
+  "activationEvents": ["onStartupFinished"],
   "main": "./dist/extension.js",
   "contributes": {
   "commands": [

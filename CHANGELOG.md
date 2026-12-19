@@ -1,9 +1,21 @@
 # Change Log
 
-All notable changes to the "x-themes" extension will be documented in this file.
+All notable changes to X Themes are listed here.
 
-Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
+## [0.0.3] - 2026-12-19
 
-## [Unreleased]
+### Added
+- Re-applies the background automatically after a VS Code update.
+- Changing the **Image Path** or **Opacity** setting updates the background.
+- "Set an image first" prompt when Apply is used without an image.
+- Clear message when VS Code's files can't be edited (permission errors).
+- Restart button that saves all files before closing VS Code.
 
-- Initial release
+### Changed
+- **Remove Background** now also clears the saved image path.
+
+## [0.0.1] - 2026-12-19
+
+### Added
+- Set Background Image, Apply Background and Remove Background commands.
+- Backup of VS Code's stylesheet before the first change.
