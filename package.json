@@ -6,7 +6,7 @@
   "version": "0.0.1",
   "repository": {
     "type": "git",
-    "url": "https://github.com/syds-repos/x-themes-v-0.0.1-.git"
+    "url": "https://github.com/syds-repos/vsc-x-themes.git"
   },
   "engines": {
     "vscode": "^1.150.0"
