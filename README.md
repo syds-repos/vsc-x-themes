@@ -32,7 +32,7 @@ When the background is on, changing either setting updates it automatically.
 
 ## Tips
 
-- Use a picture close to your screen size, for example 1920×1200. Keep the file under 2 MB.
+- Use a picture close to your screen size, for example 1920×1200.
 - Dark, low-detail pictures keep your code easiest to read.
 
 ## Important
