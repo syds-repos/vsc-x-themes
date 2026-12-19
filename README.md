@@ -4,10 +4,10 @@ Set your own picture as the VS Code background.
 
 ## Screenshots
 
-![Space background](images/screenshot-space.png)
+![Space background](images/screenshot.png)
 *Space background*
 
-![Castle background](images/screenshot-castle.png)
+![Castle background](images/screenshot2.png)
 *Castle background*
 
 > The background pictures in these screenshots are not mine. They belong to their original creators and are shown only to demonstrate the extension. They are not included in this repository or licensed under the MIT license. If you are the owner and want one removed, please open an issue.
