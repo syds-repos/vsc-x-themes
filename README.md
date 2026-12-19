@@ -4,6 +4,8 @@ Set your own picture as the VS Code background.
 
 ![X Themes screenshot](images/screenshot.png)
 
+![X Themes screenshot](images/screenshot2.png)
+
 ## Install
 
 1. Download `x-themes-0.0.3.vsix` from the [Releases](../../releases) page.
