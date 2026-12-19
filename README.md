@@ -2,21 +2,50 @@
 
 Set your own picture as the VS Code background.
 
-## Commands
-- **X Themes: Set Background Image** picks an image.
-- **X Themes: Apply Background** patches VS Code with it.
-- **X Themes: Remove Background** takes the patch out again.
-
-## Important
-VS Code has no official API for background images, so this extension edits
-VS Code's own CSS file (`workbench.desktop.main.css`). Because of that:
-- VS Code may show an "installation appears to be corrupt" warning. You can dismiss it.
-- A VS Code update restores the original file, so you must run Apply again.
-- You need to restart VS Code after Apply or Remove.
-- Use at your own risk. A backup is saved next to the CSS file as `.xthemes.bak`.
+![X Themes screenshot](images/screenshot.png)
 
 ## Install
-Download the `.vsix` from Releases, then run **Extensions: Install from VSIX...**.
 
-## Uninstall
-- Before uninstalling the extension, run **X Themes: Remove Background**. Uninstalling alone leaves the patch in VS Code.
+1. Download `x-themes-0.0.3.vsix` from the [Releases](../../releases) page.
+2. In VS Code, press `Ctrl+Shift+P` and run **Extensions: Install from VSIX...**.
+3. Choose the downloaded file.
+4. Restart VS Code.
+
+## How to use
+
+1. **Set an image.** Press `Ctrl+Shift+P`, run **X Themes: Set Background Image**, and pick a picture (PNG, JPG, WEBP or GIF).
+2. **Apply it.** Run **X Themes: Apply Background**.
+3. **Restart VS Code.** Click **Save All and Close VS Code** in the popup, then open VS Code again. Your picture is now behind the editor.
+4. **Change the strength (optional).** Open Settings (`Ctrl+,`), search for `X Themes`, and change **Opacity**. Restart VS Code again to see it.
+5. **Remove it.** Run **X Themes: Remove Background**, then restart VS Code. This also clears the saved image.
+
+## Settings
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `xthemes.imagePath` | empty | The image to use. Set by the command above. |
+| `xthemes.opacity` | `0.15` | From 0 (invisible) to 1 (solid). Values from 0.15 to 0.4 keep code readable. |
+
+When the background is on, changing either setting updates it automatically.
+
+## Tips
+
+- Use a picture close to your screen size, for example 1920×1200. Keep the file under 2 MB.
+- Dark, low-detail pictures keep your code easiest to read.
+
+## Important
+
+VS Code has no official API for background images, so this extension edits VS Code's own stylesheet (`workbench.desktop.main.css`). That means:
+
+- **A warning may appear:** "Your installation appears to be corrupt." This is expected. Click the gear icon on the notification and choose **Don't Show Again**.
+- **VS Code updates** restore the original file. The extension notices on startup and applies your background again, then asks you to restart.
+- **A restart is needed** after Apply, Remove and setting changes.
+- **Permissions:** if VS Code is installed for all users, you may need to start it once as administrator.
+- **Before uninstalling,** run **X Themes: Remove Background**. Uninstalling alone leaves the picture in VS Code.
+- A backup of the original stylesheet is saved next to it as `workbench.desktop.main.css.xthemes.bak`.
+
+Use at your own risk.
+
+## License
+
+MIT
