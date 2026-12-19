@@ -2,13 +2,19 @@
 
 Set your own picture as the VS Code background.
 
-![X Themes screenshot](images/screenshot.png)
+## Screenshots
 
-![X Themes screenshot](images/screenshot2.png)
+![Space background](images/screenshot-space.png)
+*Space background*
+
+![Castle background](images/screenshot-castle.png)
+*Castle background*
+
+> The background pictures in these screenshots are not mine. They belong to their original creators and are shown only to demonstrate the extension. They are not included in this repository or licensed under the MIT license. If you are the owner and want one removed, please open an issue.
 
 ## Install
 
-1. Download `x-themes-0.0.3.vsix` from the [Releases](../../releases) page.
+1. Download `x-themes-0.0.4.vsix` from the [Releases](../../releases) page.
 2. In VS Code, press `Ctrl+Shift+P` and run **Extensions: Install from VSIX...**.
 3. Choose the downloaded file.
 4. Restart VS Code.

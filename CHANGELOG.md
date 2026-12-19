@@ -2,6 +2,12 @@
 
 All notable changes to X Themes are listed here.
 
+## [0.0.4] - 2026-12-20
+
+### Changed
+- New README with install and usage steps, a settings table and screenshots.
+- Screenshots are kept out of the packaged extension.
+
 ## [0.0.3] - 2026-12-19
 
 ### Added
