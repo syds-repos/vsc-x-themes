@@ -24,7 +24,7 @@ Set your own picture as the VS Code background.
 1. **Set an image.** Press `Ctrl+Shift+P`, run **X Themes: Set Background Image**, and pick a picture (PNG, JPG, WEBP or GIF).
 2. **Apply it.** Run **X Themes: Apply Background**.
 3. **Restart VS Code.** Click **Save All and Close VS Code** in the popup, then open VS Code again. Your picture is now behind the editor.
-4. **Change the strength (optional).** Open Settings (`Ctrl+,`), search for `X Themes`, and change **Opacity**. Restart VS Code again to see it.
+4. **Change the strength (optional).** Run **X Themes: Change Opacity and Blur** and enter the two values. You can also open Settings (`Ctrl+,`), search for `X Themes`, and change **Opacity** or **Blur** there. Restart VS Code again to see the change.
 5. **Remove it.** Run **X Themes: Remove Background**, then restart VS Code. This also clears the saved image.
 
 ## Settings
@@ -33,15 +33,15 @@ Set your own picture as the VS Code background.
 | --- | --- | --- |
 | `xthemes.imagePath` | empty | The image to use. Set by the command above. |
 | `xthemes.opacity` | `0.15` | From 0 (invisible) to 1 (solid). Values from 0.15 to 0.4 keep code readable. |
-| `xthemes.blur` | `0` | From 0 (Sharp Image) to 20 (Blurry Image). |
+| `xthemes.blur` | `0` | From 0 (sharp picture) to 20 (very blurry picture). |
 
 When the background is on, changing a setting updates it automatically. Restart VS Code to see the change.
 
 ## Tips
 
-- Use a picture close to your screen size, for example 1920×1200.
+- Use a picture close to your screen size, [for example 1920×1200, saved as a JPG]. Very large files (over about 5 MB) can slow down VS Code's start-up.
 - Dark, low-detail pictures keep your code easiest to read.
-- After changing something in **settings** make sure to wait till the **Save All and Close VS Code** button pops up.
+- After you change a setting, wait for the **Save All and Close VS Code** button to appear before you restart.
 
 ## Important
 
