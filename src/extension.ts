@@ -30,7 +30,8 @@ function readSettings() {
   const config = vscode.workspace.getConfiguration('xthemes');
   return {
     imagePath: config.get<string>('imagePath', ''),
-    opacity: config.get<number>('opacity', 0.15)
+    opacity: config.get<number>('opacity', 0.15),
+    blur: config.get<number>('blur', 0)
   };
 }
 
@@ -45,11 +46,12 @@ function explainError(err: unknown, action: string): string {
 }
 
 // Writes our CSS block into VS Code's stylesheet (throws on failure)
-function applyPatch(imagePath: string, opacity: number): void {
+function applyPatch(imagePath: string, opacity: number, blur: number): void {
   const ext = path.extname(imagePath).slice(1).toLowerCase();
   const mime = ext === 'jpg' ? 'jpeg' : ext;
   const data = fs.readFileSync(imagePath).toString('base64');
   const safeOpacity = Math.min(1, Math.max(0, opacity));
+  const safeBlur = Math.min(20, Math.max(0, blur));
 
   const cssPath = getCssPath();
   const backup = cssPath + '.xthemes.bak';
@@ -69,6 +71,8 @@ function applyPatch(imagePath: string, opacity: number): void {
     '  background-size: cover;',
     '  background-position: center;',
     '  background-repeat: no-repeat;',
+    // scale(1.05) hides the soft, see-through edges that blur creates
+    ...(safeBlur > 0 ? [`  filter: blur(${safeBlur}px);`, '  transform: scale(1.05);'] : []),
     `  opacity: ${safeOpacity};`,
     '}',
     END,
@@ -109,6 +113,27 @@ async function promptRestart(message: string, modal = true) {
   await vscode.commands.executeCommand('workbench.action.quit');
 }
 
+// Asks for one number in the input box at the top of the window
+async function askNumber(
+  title: string, prompt: string, current: number, min: number, max: number
+): Promise<number | undefined> {
+  const text = await vscode.window.showInputBox({
+    title,
+    prompt,
+    value: String(current),
+    validateInput: v => {
+      const n = Number(v);
+      if (v.trim() === '' || Number.isNaN(n)) { return 'Enter a Number'; }
+      if (n < min || n > max) { return `Enter a number from ${min} to ${max}`; }
+      return undefined;  // valid
+    }
+  });
+
+  return text === undefined ? undefined : Number(text); // undefined = user pressed Esc
+}
+
+
+// --------------------------------------------------  Main Function -----------------------------------------------------
 export function activate(context: vscode.ExtensionContext) {
   // "Does the user want the background on?" survives restarts and updates
   const setEnabled = (v: boolean) => context.globalState.update(ENABLED_KEY, v);
@@ -116,6 +141,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   // --- Commands ---------------------------------------------------------
 
+  // 1
   const setBg = vscode.commands.registerCommand('xthemes.setBackground', async () => {
     const chosen = await pickImage();
     if (chosen) {
@@ -123,6 +149,7 @@ export function activate(context: vscode.ExtensionContext) {
     }
   });
 
+  // 2
   const findCss = vscode.commands.registerCommand('xthemes.findCss', () => {
     const cssPath = getCssPath();
     if (fs.existsSync(cssPath)) {
@@ -132,9 +159,10 @@ export function activate(context: vscode.ExtensionContext) {
     }
   });
 
+  // 3
   const apply = vscode.commands.registerCommand('xthemes.applyBackground', async () => {
     try {
-      const { imagePath, opacity } = readSettings();
+      const { imagePath, opacity, blur } = readSettings();
 
       if (!imagePath || !fs.existsSync(imagePath)) {
         const choice = await vscode.window.showWarningMessage('Set an image first.', 'Set Background Image');
@@ -142,7 +170,7 @@ export function activate(context: vscode.ExtensionContext) {
         return;
       }
 
-      applyPatch(imagePath, opacity);
+      applyPatch(imagePath, opacity, blur);
       await setEnabled(true);
       await promptRestart('Background applied.');
     } catch (err) {
@@ -150,6 +178,7 @@ export function activate(context: vscode.ExtensionContext) {
     }
   });
 
+  // 4
   const remove = vscode.commands.registerCommand('xthemes.removeBackground', async () => {
     try {
       const cssPath = getCssPath();
@@ -168,20 +197,46 @@ export function activate(context: vscode.ExtensionContext) {
     }
   });
 
+  // 5
+  const openChanges = vscode.commands.registerCommand('xthemes.openChangesDialog', async () => {
+    const { opacity, blur } = readSettings();
+
+    const newOpacity = await askNumber('X Themes (1 of 2)', 'Opacity: 0 = invisible, 1 = solid', opacity, 0, 1);
+    if (newOpacity === undefined) { return; }
+
+    const newBlur = await askNumber('X Themes (2 of 2)', 'Blur in pixels: 0 = sharp pic, 20 = blurry pic', blur, 0, 20);
+    if (newBlur === undefined) { return; }
+
+    const config = vscode.workspace.getConfiguration('xthemes');
+    await config.update('opacity', newOpacity, vscode.ConfigurationTarget.Global);
+    await config.update('blur', newBlur, vscode.ConfigurationTarget.Global);
+
+    // If the Background is on, the settings listener re-patches the CSS
+    // and shows the restart button. If it is Off, we only saved the values.
+
+    if(!isEnabled()) {
+      vscode.window.showInformationMessage('Saved. Run "X Themes: Apply Background" to use these values');
+    }
+  });
+
   // --- Re-apply when settings change ---------------------------------------
 
   let timer: NodeJS.Timeout | undefined;
   const onConfig = vscode.workspace.onDidChangeConfiguration(e => {
     if (!isEnabled()) { return; }
-    if (!e.affectsConfiguration('xthemes.imagePath') && !e.affectsConfiguration('xthemes.opacity')) { return; }
+    if (
+      !e.affectsConfiguration('xthemes.imagePath') &&
+      !e.affectsConfiguration('xthemes.opacity') &&
+      !e.affectsConfiguration('xthemes.blur')
+    ) { return; }
 
     // Wait a second so typing "0.35" does not patch the file three times
     if (timer) { clearTimeout(timer); }
     timer = setTimeout(async () => {
-      const { imagePath, opacity } = readSettings();
+      const { imagePath, opacity, blur } = readSettings();
       if (!imagePath || !fs.existsSync(imagePath)) { return; }
       try {
-        applyPatch(imagePath, opacity);
+        applyPatch(imagePath, opacity, blur);
         await promptRestart('Background updated. Restart VS Code to see it.', false);
       } catch (err) {
         vscode.window.showErrorMessage(explainError(err, 'update the background'));
@@ -192,10 +247,10 @@ export function activate(context: vscode.ExtensionContext) {
   // --- On startup: re-apply after a VS Code update ---------------------------
 
   if (isEnabled() && !isPatched()) {
-    const { imagePath, opacity } = readSettings();
+    const { imagePath, opacity, blur } = readSettings();
     if (imagePath && fs.existsSync(imagePath)) {
       try {
-        applyPatch(imagePath, opacity);
+        applyPatch(imagePath, opacity, blur);
         void promptRestart('VS Code was updated, so X Themes applied your background again. Restart to see it.', false);
       } catch (err) {
         vscode.window.showErrorMessage(explainError(err, 'apply the background again'));
@@ -203,7 +258,7 @@ export function activate(context: vscode.ExtensionContext) {
     }
   }
 
-  context.subscriptions.push(setBg, findCss, apply, remove, onConfig);
+  context.subscriptions.push(setBg, findCss, apply, remove, onConfig, openChanges);
 }
 
 export function deactivate() { }

@@ -21,7 +21,8 @@
     { "command": "xthemes.setBackground", "title": "X Themes: Set Background Image" },
     { "command": "xthemes.findCss", "title": "X Themes: Find CSS File" },
     { "command": "xthemes.applyBackground", "title": "X Themes: Apply Background" },
-    { "command": "xthemes.removeBackground", "title": "X Themes: Remove Background" }
+    { "command": "xthemes.removeBackground", "title": "X Themes: Remove Background" },
+    { "command": "xthemes.openChangesDialog", "title": "X Themes: Change Opacity and Blur" }
   ],
   "configuration": {
     "title": "X Themes",
@@ -35,6 +36,13 @@
         "type": "number",
         "default": 0.15,
         "description": "Background image opacity (0 to 1)"
+      },
+      "xthemes.blur": {
+        "type": "number",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 20,
+        "description": "Blur of the Background image in pixel (0 to 20)"
       }
     }
   }
