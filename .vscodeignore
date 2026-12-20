@@ -15,4 +15,4 @@ vsc-extension-quickstart.md
 images/**
 *.vsix
 .gitattributes
-.personalNotes.txt
+personalNotes.txt
