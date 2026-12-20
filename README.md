@@ -14,7 +14,7 @@ Set your own picture as the VS Code background.
 
 ## Install
 
-1. Download `x-themes-0.0.4.vsix` from the [Releases](../../releases) page.
+1. Download `x-themes-0.0.5.vsix` from the [Releases](../../releases) page.
 2. In VS Code, press `Ctrl+Shift+P` and run **Extensions: Install from VSIX...**.
 3. Choose the downloaded file.
 4. Restart VS Code.
@@ -33,8 +33,9 @@ Set your own picture as the VS Code background.
 | --- | --- | --- |
 | `xthemes.imagePath` | empty | The image to use. Set by the command above. |
 | `xthemes.opacity` | `0.15` | From 0 (invisible) to 1 (solid). Values from 0.15 to 0.4 keep code readable. |
+| `xthemes.blur` | `0` | From 0 (Sharp Image) to 20 (Blurry Image). |
 
-When the background is on, changing either setting updates it automatically.
+When the background is on, changing a setting updates it automatically. Restart VS Code to see the change.
 
 ## Tips
 

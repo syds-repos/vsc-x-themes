@@ -2,6 +2,12 @@
 
 All notable changes to X Themes are listed here.
 
+## [0.0.5] - 2026-12-21
+
+### Added
+- **Blur** setting (0 to 20) to soften the background picture
+- **X Themes: Change Opacity and Blur** command, which asks for both values i two quick prompt.
+
 ## [0.0.4] - 2026-12-20
 
 ### Changed
